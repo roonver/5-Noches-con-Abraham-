@@ -364,15 +364,19 @@ const fus=[[5,-3],[-5,.3],[4.8,4.3],[-4.8,4.2],[0,-4]].map(([x,z])=>box(.16,.28,
 const EL=(h)=>{document.body.insertAdjacentHTML("beforeend",h)};
 EL('<button id="x" style="position:fixed;right:12px;bottom:236px;display:none"></button><div class="p" id="hist" style="z-index:6"><p id="ht" style="max-width:560px;font-size:18px"></p><button id="hok">Entrar a la noche</button></div><div class="p" id="ocu" style="z-index:5;background:#000e"><h2 id="ot"></h2><button id="aire" style="padding:22px">Mantené: aguantar la respiración</button></div>');
 $("hok").onclick=()=>{$("hist").style.display="none";on=1};
-let aire=0;$("aire").onpointerdown=()=>aire=1;$("aire").onpointerup=$("aire").onpointercancel=$("aire").onpointerleave=()=>aire=0;$("aire").oncontextmenu=e=>e.preventDefault();
+let aire=0;{const o=$("ocu");o.style.cssText+=";touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none";
+const si=e=>{e.preventDefault();aire=1},no=e=>{if(!e.touches||!e.touches.length)aire=0};
+o.addEventListener("touchstart",si,{passive:false});o.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});o.addEventListener("touchend",no);o.addEventListener("touchcancel",no);
+o.addEventListener("mousedown",si);addEventListener("mouseup",()=>aire=0);o.oncontextmenu=e=>e.preventDefault();
+$("aire").insertAdjacentHTML("beforebegin",'<p>Dejá el dedo apoyado en cualquier parte</p><div style="width:240px;height:12px;border:2px solid #e8dfc8;margin:8px"><i id="oxi" style="display:block;height:100%;width:100%;background:#6ad0ff"></i></div>');$("aire").textContent="Mantené: aguantar la respiración"}
 let xf=null;$("x").onpointerup=()=>xf&&xf();
 function boton(n,f){const b=$("x");xf=f;b.style.display=n?"block":"none";if(n&&b.textContent!=n)b.textContent=n}
 function cazar(txt){if(usado||night==6)return end(txt,7);usado=1;esc={f:0,t:0,h:0,txt,k:nextK,i:nextI};intr=vis=null;nextK=nextI=1e9;hush();$("door").style.display=$("pen").style.display="none";for(const k of["act","t2","t3"])$(k).style.display="none";msg("¡Abraham entró! Escondete en la cama o el armario.");beep(80,1.5,.8,"sawtooth")}
 function escondido(d){t-=d;esc.t+=d;
  if(!esc.f){msg("¡Escondete! "+Math.ceil(9-esc.t));const c=cerca(-4.4,-3,1.5)||cerca(-2.1,4.3,1.3);boton(c&&"Esconderse",()=>{esc.f=1;esc.t=0;boton();$("ocu").style.display="flex"});if(esc.t>9){const q=esc.txt;esc=null;boton();end(q,7)}return}
  const junto=esc.t>3&&esc.t<7;$("ot").textContent=junto?"ESTÁ AL LADO. No respires.":esc.t<3?"Se escuchan pasos…":"Se está alejando…";
- esc.h=aire?esc.h+d:0;if((esc.latido=(esc.latido||0)-d)<0){esc.latido=junto?.45:.9;beep(48,.12,.9,"sine")}
- if((junto&&!aire&&esc.t>3.5)||esc.h>5){const q=esc.txt;esc=null;$("ocu").style.display="none";return end(q,7)}
+ esc.h=aire?esc.h+d:0;esc.sin=aire?0:(esc.sin||0)+d;$("oxi").style.width=Math.max(0,100-esc.h/7.5*100)+"%";$("aire").style.background=aire?"#1d6a4a":"";if((esc.latido=(esc.latido||0)-d)<0){esc.latido=junto?.45:.9;beep(48,.12,.9,"sine")}
+ if((junto&&esc.t>3.8&&esc.sin>.6)||esc.h>7.5){const q=esc.txt;esc=null;$("ocu").style.display="none";return end(q,7)}
  if(esc.t>9){$("ocu").style.display="none";nextK=t+8;nextI=t+40;inside.forEach(g=>delete g.userData.fake);esc=null;puntos+=200;pac=Math.min(100,pac+40);msg("Se fue… por ahora. (+200)")}}
 function extra(d){const n=NOTAS[night-1];papel.visible=!!n&&!notas.has(night);if(papel.visible)papel.position.set(n[1],.05,n[2]);
  boton(papel.visible&&cerca(n[1],n[2],1.1)&&"Recoger nota",()=>{notas.add(night);guardar("notas",[...notas]);$("ht").textContent=n[0]+" — Nota "+notas.size+"/5";$("hok").textContent="Guardar";$("hist").style.display="flex";on=0;mv=null;dx=dz=0});
@@ -660,5 +664,77 @@ function trailer2(){$("go").onclick();for(const k of["hist","start","pz","obj","
  (function f(){tv.T=(performance.now()-u0)/1000;while(p<E.length&&tv.T>=E[p][0]){const[at,e,a,m]=E[p++];tv.e=e;tv.ini=at;mov=m||null;a()}
   toma=mov?mov(tv.T-tv.ini):[[0,1.6,3],[0,1.3,0]];if(tv.T<66)requestAnimationFrame(f);else{if(rec)rec.stop();else{$("bajar").textContent="Este navegador no puede grabar.";$("tfin").style.display="flex"}}})()}
 for(const b of $("fila").children)if(/tráiler/.test(b.textContent))b.onclick=trailer2;
+// escondite corregido: se puede tocar en cualquier parte y no castiga por apretar antes
+{const o=$("ocu"),b=$("aire");o.style.touchAction="none";b.onpointerdown=b.onpointerup=b.onpointercancel=b.onpointerleave=null;
+o.addEventListener("touchstart",e=>{e.preventDefault();aire=1},{passive:false});
+for(const n of["touchend","touchcancel"])o.addEventListener(n,e=>{e.preventDefault();if(!e.targetTouches.length)aire=0},{passive:false});
+o.addEventListener("mousedown",()=>aire=1);addEventListener("mouseup",()=>aire=0);o.oncontextmenu=e=>e.preventDefault();
+b.insertAdjacentHTML("beforebegin",'<div style="width:240px;height:14px;border:2px solid #e8dfc8;margin:8px"><i id="oxi" style="display:block;height:100%;background:#4fd0e8;width:100%"></i></div>');b.textContent="Mantené el dedo apretado";
+escondido=function(d){const atrapa=()=>{const q=esc.txt;esc=null;aire=0;o.style.display="none";boton();end(q,7)};
+ t-=d;esc.t+=d;
+ if(!esc.f){msg("¡Escondete! "+Math.ceil(10-esc.t));const c=cerca(-4.4,-3,1.6)||cerca(-2.1,4.3,1.4);boton(c&&"Esconderse",()=>{esc.f=1;esc.t=0;esc.air=8;esc.falta=0;aire=0;boton();o.style.display="flex"});if(esc.t>10)atrapa();return}
+ if(esc.air===undefined){esc.air=8;esc.falta=0}
+ const junto=esc.t>3&&esc.t<7;
+ esc.air=Math.max(0,Math.min(8,esc.air+(aire?-d:d*3)));const respira=!aire||esc.air<=0;
+ $("oxi").style.width=esc.air/8*100+"%";b.style.background=respira?"#5a1620":"#1d6a50";
+ $("ot").textContent=junto?(respira?"¡APRETÁ AHORA!":"Está al lado… no sueltes."):esc.t<3?"Se acerca… preparate.":"Se está yendo…";
+ if(junto&&respira)esc.falta+=d;
+ if((esc.latido=(esc.latido||0)-d)<0){esc.latido=junto?.45:.9;beep(48,.12,.9,"sine")}
+ if(esc.falta>1.5)return atrapa();
+ if(esc.t>8.5){o.style.display="none";aire=0;nextK=t+8;nextI=t+40;inside.forEach(g=>delete g.userData.fake);esc=null;puntos+=200;pac=Math.min(100,pac+40);msg("Se fue… por ahora. (+200)")}}}
+// final secreto: personaje, código, caja fuerte y pod mítico
+const COD=[7,3,9,1,4];NOTAS.forEach((n,k)=>n[0]+=` · Número ${k+1} del código: ${COD[k]}`);
+let yo=leer("yo",null),podm=leer("podm",0),abierta=0;
+EL('<div class="p" id="elige" style="z-index:8;background:#07050cf8"><h2 style="margin:4px">¿Quién sos?</h2><div id="gr" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:600px;width:100%"></div></div><div class="p" id="teclas" style="z-index:7;background:#000d"><h2 id="dig" style="letter-spacing:10px;margin:4px"></h2><div id="tk" style="display:grid;grid-template-columns:repeat(6,56px)"></div></div>');
+let despues=null;function elegir(f){despues=f;$("elige").style.display="flex"}
+[9,0,1,2,3,4,5,6,8,7,"npc"].forEach(i=>{const b=document.createElement("button");b.style.cssText="margin:0;padding:4px;font-size:12px;min-width:0";b.innerHTML=i=="npc"?'<div style="height:52px;line-height:52px;background:#eee;color:#555">?</div>Otro':`<img src="${F[i]}" style="width:100%;height:52px;object-fit:cover" alt="">${C[i][0]}`;
+ b.onclick=()=>{yo=i;guardar("yo",i);$("elige").style.display="none";const f=despues;despues=null;f&&f()};$("gr").append(b)});
+let listo=0;document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#go,#cont");if(!b||!e.isTrusted||listo)return;e.stopImmediatePropagation();elegir(()=>{listo=1;b.onclick()})},true);
+// caja fuerte
+const SX=10.95,SZ=1.14;{const ac_=0x3c4450;box(.62,.5,.62,ac_,SX,.25,SZ);box(.62,.06,.62,ac_,SX,1.16,SZ);box(.06,.62,.62,ac_,SX+.28,.82,SZ);for(const d of[-.28,.28])box(.62,.62,.06,ac_,SX,.82,SZ+d);box(.02,.6,.5,new THREE.MeshBasicMaterial({color:0x1a0a2a}),SX+.24,.82,SZ);COL.push([SX-.5,SX+.6,SZ-.5,SZ+.5])}
+const puerta=new THREE.Group();puerta.position.set(SX-.33,.82,SZ-.29);sc.add(puerta);box(.06,.6,.58,0x59636f,0,0,.29,puerta);{const d=new THREE.Mesh(new THREE.TorusGeometry(.11,.025,10,24),M(0xd4af37));d.rotation.y=1.5708;d.position.set(-.05,.05,.29);puerta.add(d);for(let k=0;k<3;k++){const r=box(.02,.2,.025,0xd4af37,-.05,.05,.29,puerta);r.rotation.x=k*1.047}box(.05,.05,.16,0xd4af37,-.06,-.17,.29,puerta)}
+const pod=new THREE.Group();pod.position.set(SX-.08,.8,SZ);sc.add(pod);{const B=c=>new THREE.MeshBasicMaterial({color:c,fog:false}),P=(a,b,h,m,y)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,24),m);q.position.y=y;q.scale.z=.6;pod.add(q);return q};
+ P(.075,.065,.2,new THREE.MeshPhongMaterial({color:0x5a20a8,emissive:0x2a0860,shininess:100}),-.06);P(.078,.078,.015,B(0xffd21a),.045);P(.07,.075,.09,new THREE.MeshBasicMaterial({color:0x40ffe0,transparent:true,opacity:.55}),.1);P(.05,.07,.035,B(0xffd21a),.165);P(.028,.038,.06,new THREE.MeshPhongMaterial({color:0x111118,shininess:90}),.21);P(.07,.06,.02,B(0xffd21a),-.17);
+ const led=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),B(0x40ffe0));led.position.set(-.048,-.05,0);pod.add(led);const aro=new THREE.Mesh(new THREE.TorusGeometry(.13,.006,8,40),B(0xffd21a));aro.name="aro";pod.add(aro)}
+let mc5=null,clave="";
+const btn=document.createElement("button");btn.style.display="none";$("acc").append(btn);btn.dataset.i="🔐";
+function teclado(v){$("teclas").style.display=v?"flex":"none";on=v?0:1;clave="";$("dig").textContent="_____";mv=lk=null;dx=dz=0}
+for(const k of[1,2,3,4,5,"Borrar",6,7,8,9,0,"Salir"]){const b=document.createElement("button");b.textContent=k;b.style.cssText="margin:3px;padding:10px 0;font-size:"+(k>=0?"18px":"11px");b.onclick=()=>{if(k=="Salir")return teclado(0);if(k=="Borrar")clave="";else clave+=k;beep(500+clave.length*90,.08,.2);$("dig").textContent=(clave+"_____").slice(0,5);
+ if(clave.length==5){if(clave==COD.join("")){teclado(0);abierta=1;msg("¡La caja fuerte se abrió!");[523,659,784,1046].forEach((f,i)=>beep(f,.5,.2,"triangle",i*.15))}else{beep(90,.5,.6,"sawtooth");clave="";$("dig").textContent="ERROR"}}};$("tk").append(b)}
+function caja_(){const tengo=podm||0;puerta.rotation.y+=((abierta||tengo?-2:0)-puerta.rotation.y)*.12;pod.visible=!tengo;pod.rotation.y=t*1.5;pod.position.y=.8+(abierta?Math.sin(t*3)*.02:0);
+ if(marcos&&!mc5)mc5=marco(SX,.8,SZ,.75,.8,.75);if(mc5)mc5.visible=on&&night==5&&!tengo&&notas.size==5;
+ const ver=on&&!esc&&night==5&&!tengo&&Math.hypot(pos.x-10.15,pos.z-SZ)<.85;btn.style.display=ver?"block":"none";const tx=abierta?"Tomar pod mítico":"Abrir caja fuerte";if(ver&&btn.textContent!=tx)btn.textContent=tx}
+btn.onclick=()=>{if(abierta){podm=1;guardar("podm",1);msg("Conseguiste el POD MÍTICO ✨");[660,880,1320].forEach((f,i)=>beep(f,.7,.2,"triangle",i*.2))}else if(notas.size<5)msg("Necesitás el código: tenés "+notas.size+"/5 notas.");else teclado(1)};
+{const r5=ren.render;ren.render=(a,b)=>{if(a===sc)caja_();r5(a,b)}}
+{const b2=begin;begin=function(){abierta=0;$("teclas").style.display="none";b2()}}
+// cinemática secreta
+EL('<div id="cel" style="position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#000"><div style="width:70vw;height:76vh;border:12px solid #222;border-radius:28px;background:radial-gradient(#3a0a14,#050208);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8vh;text-align:center;box-shadow:0 0 40px #5af4">5 NOCHES CON<br>ABRAHAM<div style="font-size:5vh;color:#7f7;margin-top:2vh">✔ Juego completado</div></div></div>');
+let sala=0;function secreto(){for(const k of["fin","end","start","hist","dev","elige"])$(k).style.display="none";for(const k of["pz","obj","nm","pac","hud","sub","msg","acc"])$(k).style.display="none";on=0;hush();
+ const Z=40,quien=yo===null?"npc":yo,g=person(quien=="npc"?0:quien),k=g.userData.k;
+ box(8,.1,8,0x3a2a44,0,-.05,Z);box(8,4,.2,0x2a3a55,0,2,Z-2);box(1.8,.4,.8,0x7a2a3a,0,.22,Z-.1);box(1.8,.8,.22,0x7a2a3a,0,.7,Z-.5);box(.9,.6,.04,0x88aadd,-1.7,1.9,Z-1.88);const l=new THREE.PointLight(0xffe0c0,1.1,9);l.position.set(1.2,2.6,Z+1.6);sc.add(l);
+ g.position.set(0,.52-.75*k,Z);g.userData.legs.forEach(p=>{p.rotation.x=-1.5;p.userData.k.rotation.x=1.5});for(const c of g.children)if(c.type=="Group"&&Math.abs(c.position.y-1.3)<.05)c.rotation.x=-.75;
+ if(quien=="npc"){const blanco=M(0xf2f2f2);g.traverse(o=>{if(o.isMesh&&o.material&&o.parent.name!="ojos")o.material=blanco});const v=document.createElement("canvas");v.width=v.height=128;const x=v.getContext("2d");x.fillStyle="#f2f2f2";x.fillRect(0,0,128,128);x.fillStyle="#222";x.font="bold 56px monospace";x.textAlign="center";x.fillText("NPC",64,84);
+  const et=new THREE.Mesh(new THREE.PlaneGeometry(.4,.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(v),fog:false}));et.position.set(0,1.62,.205);g.add(et)}
+ box(.34,.2,.03,0x15151c,0,1.08,.5,g);box(.3,.16,.01,new THREE.MeshBasicMaterial({color:0x88bbff}),0,1.08,.48,g);
+ $("cine").style.display="block";$("cap").textContent="";$("negro").style.opacity=0;$("cel").style.display="flex";const u0=performance.now();let dicho=0;
+ (function f(){const T=(performance.now()-u0)/1000,c=$("cel");if(T>3){c.style.opacity=Math.max(0,1-(T-3));if(T>4)c.style.display="none"}
+  const e=Math.min(1,Math.max(0,(T-3)/6));toma=[[.9-e*.2+Math.sin(T*.3)*.1,1.35,Z+1.2+e*1.3],[0,.85,Z]];
+  if(T>7&&!dicho){dicho=1;$("cap").textContent=(quien=="npc"?"NPC":C[quien][0])+": Qué juego tan fácil.";say("Qué juego tan fácil",1)}
+  if(T<12)return requestAnimationFrame(f);$("cine").style.display="none";toma=null;const s=$("fin");s.className="p bueno";s.style.display="flex";$("fh").textContent="FINAL SECRETO";$("fp").textContent="Todo esto era un juego… ¿o no?";$("fb").textContent="Volver al menú";$("fb").onclick=()=>location.reload()})()}
+{const e2=end;end=function(txt,i){const gana=i==null&&night==6;$("teclas").style.display="none";if(gana&&podm){$("fb").textContent="Continuar…";$("fb").onclick=()=>secreto()}e2(txt,i)}}
+// desarrollador
+{const dm=$("dm"),add=(t,f)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{$("dev").style.display="none";f()};dm.append(b)};
+ dm.insertAdjacentHTML("afterbegin",`<p style="width:100%;margin:4px;color:#ffd21a">Código de la caja fuerte: ${COD.join(" ")}</p>`);
+ add("Noche 5 con las 5 notas",()=>{[1,2,3,4,5].forEach(n=>notas.add(n));guardar("notas",[...notas]);podm=0;guardar("podm",0);night=5;$("go").onclick()});
+ add("Jefe final con pod mítico",()=>{podm=1;guardar("podm",1);guardar("equipo",[]);night=6;$("go").onclick()});
+ add("Cinemática secreta",()=>elegir(()=>{$("go").onclick();secreto()}));
+ for(const b of dm.querySelectorAll("button"))if(b.textContent=="Borrar progreso")b.addEventListener("click",()=>{try{localStorage.removeItem("podm");localStorage.removeItem("yo")}catch(e){}})}
+// desarrollador: elegir personaje y ver el código en la noche 5
+let desdeDev=0,paso=0;
+for(const b of $("dm").querySelectorAll("button"))if(b.textContent=="Cinemática secreta")b.textContent="Ver final secreto";
+$("dm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||paso||!/^(Noche \d|Ver final (bueno|malo)|Jefe final|Probar jefe)/.test(b.textContent))return;e.stopImmediatePropagation();
+ elegir(()=>{desdeDev=1;paso=1;b.onclick();paso=0})},true);
+EL(`<div id="cod" style="position:fixed;right:calc(10px + env(safe-area-inset-right,0px));top:36px;display:none;background:#000b;border:1px solid #ffd21a;border-radius:8px;padding:4px 10px;color:#ffd21a;font-size:14px;pointer-events:none">Código: ${COD.join(" ")}</div>`);
+{const r6=ren.render;ren.render=(a,b)=>{if(a===sc)$("cod").style.display=on&&night==5&&(desdeDev||(notas.size==5&&!podm))?"block":"none";r6(a,b)}}
 requestAnimationFrame(loop);
 </script></html>
